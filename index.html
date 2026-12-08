@@ -1,0 +1,606 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Logbook ISO</title>
+<style>
+  :root{
+    --bg:#f4f6f9;--panel:#fff;--ink:#1d2430;--muted:#6b7686;--line:#e3e7ee;
+    --brand:#1f5fbf;--brand-soft:#e8f0fc;--side:#14213d;--side-ink:#c9d3e3;
+    --ok:#1e8e5a;--ok-soft:#e3f5ec;--warn:#b7791f;--warn-soft:#fdf3e1;
+    --bad:#c53030;--bad-soft:#fde8e8;--info:#2b6cb0;--info-soft:#e6f0fa;--grey-soft:#eef0f3;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--ink);font-size:14px}
+  .app{display:flex;min-height:100vh}
+  aside{width:230px;background:var(--side);color:var(--side-ink);padding:18px 12px;flex-shrink:0;position:sticky;top:0;height:100vh;display:flex;flex-direction:column}
+  aside h1{font-size:17px;color:#fff;margin:4px 10px 2px}
+  aside .sub{font-size:12px;margin:0 10px 18px;opacity:.7}
+  nav button{display:flex;align-items:center;gap:10px;width:100%;background:none;border:0;color:inherit;padding:10px 12px;border-radius:8px;font-size:14px;cursor:pointer;text-align:left}
+  nav button:hover{background:rgba(255,255,255,.07)}
+  nav button.active{background:var(--brand);color:#fff}
+  nav .count{margin-left:auto;font-size:11px;background:rgba(255,255,255,.15);padding:1px 7px;border-radius:10px}
+  aside .foot{margin-top:auto;display:flex;flex-direction:column;gap:6px}
+  aside .foot button{background:rgba(255,255,255,.08);color:var(--side-ink);border:0;padding:8px;border-radius:6px;cursor:pointer;font-size:12px}
+  aside .foot button:hover{background:rgba(255,255,255,.15)}
+  main{flex:1;padding:24px 28px;min-width:0}
+  header.top{display:flex;align-items:center;gap:12px;margin-bottom:18px;flex-wrap:wrap}
+  header.top h2{margin:0;font-size:22px}
+  header.top .desc{color:var(--muted);font-size:13px}
+  .spacer{flex:1}
+  .btn{background:var(--brand);color:#fff;border:0;padding:9px 14px;border-radius:8px;cursor:pointer;font-size:13px;font-weight:600}
+  .btn:hover{filter:brightness(1.08)}
+  .btn.ghost{background:var(--panel);color:var(--ink);border:1px solid var(--line);font-weight:500}
+  .btn.sm{padding:4px 9px;font-size:12px;font-weight:500}
+  .btn.danger{background:var(--bad)}
+  .toolbar{display:flex;gap:8px;margin-bottom:14px;flex-wrap:wrap}
+  .toolbar input,.toolbar select{padding:8px 10px;border:1px solid var(--line);border-radius:8px;font-size:13px;background:#fff}
+  .toolbar input[type=search]{min-width:240px}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:12px}
+  .table-wrap{overflow:auto}
+  table{width:100%;border-collapse:collapse}
+  th,td{padding:10px 12px;text-align:left;border-bottom:1px solid var(--line);vertical-align:top}
+  th{font-size:12px;color:var(--muted);font-weight:600;text-transform:uppercase;letter-spacing:.03em;background:#fafbfc;position:sticky;top:0;white-space:nowrap;cursor:pointer;user-select:none}
+  tr:last-child td{border-bottom:0}
+  tbody tr:hover{background:#fafcff}
+  tr.overdue td{background:#fff7f7}
+  td.clip{max-width:320px;white-space:pre-wrap}
+  td.actions{white-space:nowrap;text-align:right}
+  td.actions .btn{margin-left:4px}
+  .empty{padding:40px;text-align:center;color:var(--muted)}
+  .badge{display:inline-block;padding:2px 9px;border-radius:12px;font-size:12px;font-weight:600;white-space:nowrap}
+  .b-ok{background:var(--ok-soft);color:var(--ok)}
+  .b-warn{background:var(--warn-soft);color:var(--warn)}
+  .b-bad{background:var(--bad-soft);color:var(--bad)}
+  .b-info{background:var(--info-soft);color:var(--info)}
+  .b-grey{background:var(--grey-soft);color:var(--muted)}
+  .code{font-family:ui-monospace,Menlo,monospace;font-size:12px;color:var(--brand);white-space:nowrap}
+  .kpis{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:12px;margin-bottom:18px}
+  .kpi{padding:16px}
+  .kpi .lbl{font-size:12px;color:var(--muted)}
+  .kpi .val{font-size:28px;font-weight:700;margin-top:4px}
+  .kpi .val.bad{color:var(--bad)}
+  .kpi .hint{font-size:12px;color:var(--muted);margin-top:2px}
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+  .grid2>*{min-width:0}
+  .panel-h{padding:14px 16px;border-bottom:1px solid var(--line);font-weight:600;display:flex;align-items:center}
+  .panel-b{padding:6px 0}
+  .li{padding:9px 16px;display:flex;gap:10px;align-items:center;border-bottom:1px solid var(--line)}
+  .li:last-child{border-bottom:0}
+  .li .t{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .li .m{color:var(--muted);font-size:12px;white-space:nowrap}
+  .bar{display:flex;align-items:center;gap:10px;padding:8px 16px}
+  .bar .n{width:110px;font-size:13px}
+  .bar .track{flex:1;background:var(--grey-soft);border-radius:6px;height:14px;overflow:hidden}
+  .bar .fill{height:100%;border-radius:6px}
+  .bar .v{width:30px;text-align:right;font-weight:600}
+  .chip{display:inline-flex;align-items:center;gap:6px;background:var(--brand-soft);color:var(--brand);padding:5px 10px;border-radius:16px;font-size:12px}
+  .chip button{border:0;background:none;color:inherit;cursor:pointer;font-size:14px;padding:0}
+  /* modal */
+  .overlay{position:fixed;inset:0;background:rgba(15,23,42,.45);display:none;align-items:flex-start;justify-content:center;padding:40px 16px;overflow:auto;z-index:50}
+  .overlay.show{display:flex}
+  .modal{background:#fff;border-radius:14px;width:100%;max-width:720px;box-shadow:0 20px 50px rgba(0,0,0,.25)}
+  .modal .mh{padding:16px 20px;border-bottom:1px solid var(--line);font-size:17px;font-weight:700;display:flex}
+  .modal .mh button{margin-left:auto;border:0;background:none;font-size:22px;cursor:pointer;color:var(--muted);line-height:1}
+  .modal form{padding:18px 20px;display:grid;grid-template-columns:1fr 1fr;gap:14px}
+  .modal .f{display:flex;flex-direction:column;gap:5px}
+  .modal .f.full{grid-column:1/-1}
+  .modal label{font-size:12px;font-weight:600;color:var(--muted)}
+  .modal label .req{color:var(--bad)}
+  .modal input,.modal select,.modal textarea{padding:9px 10px;border:1px solid var(--line);border-radius:8px;font-size:14px;font-family:inherit;width:100%}
+  .modal textarea{min-height:76px;resize:vertical}
+  .modal input:focus,.modal select:focus,.modal textarea:focus{outline:2px solid var(--brand-soft);border-color:var(--brand)}
+  .modal .mf{grid-column:1/-1;display:flex;gap:8px;justify-content:flex-end;padding-top:6px}
+  .toast{position:fixed;bottom:20px;right:20px;background:var(--side);color:#fff;padding:11px 16px;border-radius:8px;opacity:0;transform:translateY(10px);transition:.2s;z-index:60;pointer-events:none}
+  .toast.show{opacity:1;transform:none}
+  @media (max-width:900px){
+    .app{flex-direction:column}
+    aside{width:100%;height:auto;position:static}
+    nav{display:flex;flex-wrap:wrap;gap:4px}
+    nav button{width:auto}
+    aside .foot{flex-direction:row;margin-top:10px}
+    .grid2{grid-template-columns:1fr}
+    .modal form{grid-template-columns:1fr}
+  }
+  @media print{
+    aside,.toolbar,td.actions,th.actions,header.top .btn{display:none!important}
+    main{padding:0}
+    .card{border:0}
+    body{background:#fff}
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <aside>
+    <h1>📘 Logbook ISO</h1>
+    <div class="sub">Operasional & Kepatuhan</div>
+    <nav id="nav"></nav>
+    <div class="foot">
+      <button id="btnExport">⬇ Backup data (JSON)</button>
+      <button id="btnImport">⬆ Restore data</button>
+      <button id="btnDemo">✨ Isi data contoh</button>
+      <input type="file" id="fileImport" accept="application/json" hidden>
+    </div>
+  </aside>
+  <main id="main"></main>
+</div>
+
+<div class="overlay" id="overlay">
+  <div class="modal">
+    <div class="mh"><span id="mTitle"></span><button type="button" id="mClose" aria-label="Tutup">×</button></div>
+    <form id="mForm"></form>
+  </div>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+/* ================= STORAGE ================= */
+const KEY = 'logbook-iso-v1';
+let STORE = null;
+try{ STORE = window.localStorage; STORE.getItem(KEY); }catch(e){ STORE = null; }
+let DB = load();
+function load(){
+  try{ const d = JSON.parse(STORE && STORE.getItem(KEY)); if(d) return Object.assign(blank(), d); }catch(e){}
+  return blank();
+}
+function blank(){ return {logbook:[],actions:[],jobs:[],audits:[],findings:[],seq:{}}; }
+function save(){
+  if(!STORE){ toast('⚠ Penyimpanan browser tidak tersedia — gunakan Backup JSON'); return; }
+  try{ STORE.setItem(KEY, JSON.stringify(DB)); }catch(e){ toast('⚠ Gagal menyimpan: '+e.message); }
+}
+function uid(){ return Date.now().toString(36)+Math.random().toString(36).slice(2,7); }
+function nextCode(prefix){
+  DB.seq[prefix] = (DB.seq[prefix]||0)+1;
+  return prefix+'-'+String(DB.seq[prefix]).padStart(4,'0');
+}
+const today = () => new Date().toISOString().slice(0,10);
+const esc = s => String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function fmtDate(d){
+  if(!d) return '';
+  const [y,m,dd] = d.slice(0,10).split('-');
+  const bln = ['Jan','Feb','Mar','Apr','Mei','Jun','Jul','Agu','Sep','Okt','Nov','Des'];
+  return `${+dd} ${bln[+m-1]} ${y}`;
+}
+function daysBetween(a,b){ return Math.round((new Date(b)-new Date(a))/86400000); }
+
+/* ================= SCHEMAS ================= */
+const BADGE = {
+  'Open':'b-bad','In Progress':'b-warn','Closed':'b-ok','Verified':'b-ok',
+  'Scheduled':'b-info','Done':'b-ok','Postponed':'b-warn','Cancelled':'b-grey',
+  'Rencana':'b-info','Berlangsung':'b-warn','Selesai':'b-ok',
+  'Tinggi':'b-bad','Sedang':'b-warn','Rendah':'b-grey',
+  'Normal':'b-ok','Abnormal':'b-bad',
+  'Major NC':'b-bad','Minor NC':'b-warn','Observasi':'b-info','OFI':'b-grey',
+  'Planned':'b-info','Unplanned':'b-bad'
+};
+const COLLECTIONS = {
+  logbook:{
+    title:'Entri Logbook', prefix:'LOG',
+    fields:[
+      {k:'tanggal',l:'Tanggal',t:'date',req:1,def:today},
+      {k:'shift',l:'Shift',t:'select',opts:['Pagi','Siang','Malam','Non-shift'],req:1},
+      {k:'area',l:'Area / Lokasi',t:'text',req:1},
+      {k:'petugas',l:'Petugas',t:'text',req:1},
+      {k:'kegiatan',l:'Kegiatan / Uraian',t:'textarea',req:1,full:1},
+      {k:'kondisi',l:'Kondisi',t:'select',opts:['Normal','Abnormal'],def:()=>'Normal'},
+      {k:'serahTerima',l:'Diserahkan ke',t:'text'},
+      {k:'catatan',l:'Catatan',t:'textarea',full:1},
+    ],
+    cols:['kode','tanggal','shift','area','petugas','kegiatan','kondisi'],
+    sort:'tanggal'
+  },
+  actions:{
+    title:'Action Item', prefix:'ACT',
+    fields:[
+      {k:'tanggal',l:'Tanggal dibuat',t:'date',req:1,def:today},
+      {k:'sumber',l:'Sumber',t:'select',opts:['Logbook','Planned Job','Unplanned Job','Audit ISO','Meeting','Inspeksi','Keluhan Pelanggan','Lainnya'],req:1},
+      {k:'referensi',l:'No. Referensi',t:'text'},
+      {k:'prioritas',l:'Prioritas',t:'select',opts:['Tinggi','Sedang','Rendah'],def:()=>'Sedang'},
+      {k:'deskripsi',l:'Deskripsi tindakan',t:'textarea',req:1,full:1},
+      {k:'pic',l:'PIC',t:'text',req:1},
+      {k:'dueDate',l:'Target selesai',t:'date',req:1},
+      {k:'status',l:'Status',t:'select',opts:['Open','In Progress','Closed','Verified'],def:()=>'Open'},
+      {k:'tanggalClose',l:'Tanggal close',t:'date'},
+      {k:'hasil',l:'Hasil / Verifikasi efektivitas',t:'textarea',full:1},
+    ],
+    cols:['kode','tanggal','sumber','referensi','deskripsi','pic','dueDate','prioritas','status'],
+    sort:'dueDate', due:true
+  },
+  jobs:{
+    title:'Job', prefix:'JOB',
+    fields:[
+      {k:'jenis',l:'Jenis',t:'select',opts:['Planned','Unplanned'],req:1},
+      {k:'judul',l:'Judul pekerjaan',t:'text',req:1,full:1},
+      {k:'area',l:'Area / Equipment',t:'text',req:1},
+      {k:'pic',l:'PIC / Pelaksana',t:'text',req:1},
+      {k:'tanggalRencana',l:'Tanggal rencana / kejadian',t:'date',req:1,def:today},
+      {k:'prioritas',l:'Prioritas',t:'select',opts:['Tinggi','Sedang','Rendah'],def:()=>'Sedang'},
+      {k:'tanggalMulai',l:'Mulai aktual',t:'date'},
+      {k:'tanggalSelesai',l:'Selesai aktual',t:'date'},
+      {k:'durasi',l:'Durasi / downtime (jam)',t:'number'},
+      {k:'status',l:'Status',t:'select',opts:['Scheduled','In Progress','Done','Postponed','Cancelled'],def:()=>'Scheduled'},
+      {k:'penyebab',l:'Penyebab / latar belakang',t:'textarea',full:1},
+      {k:'tindakan',l:'Tindakan yang dilakukan',t:'textarea',full:1},
+    ],
+    cols:['kode','jenis','tanggalRencana','judul','area','pic','prioritas','status'],
+    sort:'tanggalRencana'
+  },
+  audits:{
+    title:'Audit ISO', prefix:'AUD',
+    fields:[
+      {k:'standar',l:'Standar',t:'select',opts:['ISO 9001:2015','ISO 14001:2015','ISO 45001:2018','ISO 27001:2022','ISO 50001:2018','ISO 22000:2018','IMS (Integrated)','Lainnya'],req:1},
+      {k:'jenis',l:'Jenis audit',t:'select',opts:['Internal','Eksternal - Surveillance','Eksternal - Sertifikasi','Eksternal - Resertifikasi','Audit Pelanggan','Audit Supplier'],req:1},
+      {k:'tanggal',l:'Tanggal audit',t:'date',req:1,def:today},
+      {k:'tanggalAkhir',l:'Sampai tanggal',t:'date'},
+      {k:'auditor',l:'Lead auditor / Lembaga',t:'text',req:1},
+      {k:'auditee',l:'Departemen / Auditee',t:'text',req:1},
+      {k:'lingkup',l:'Lingkup / Klausul diaudit',t:'textarea',full:1},
+      {k:'status',l:'Status',t:'select',opts:['Rencana','Berlangsung','Selesai'],def:()=>'Rencana'},
+      {k:'kesimpulan',l:'Kesimpulan',t:'textarea',full:1},
+    ],
+    cols:['kode','tanggal','standar','jenis','auditee','auditor','_temuan','status'],
+    sort:'tanggal'
+  },
+  findings:{
+    title:'Temuan Audit', prefix:'FND',
+    fields:[
+      {k:'auditId',l:'Audit',t:'select',opts:()=>DB.audits.map(a=>({v:a.id,l:`${a.kode} · ${a.standar} · ${a.auditee}`})),req:1,full:1},
+      {k:'klausul',l:'Klausul',t:'text',req:1,ph:'mis. 7.5.3'},
+      {k:'kategori',l:'Kategori',t:'select',opts:['Major NC','Minor NC','Observasi','OFI'],req:1},
+      {k:'deskripsi',l:'Uraian temuan',t:'textarea',req:1,full:1},
+      {k:'bukti',l:'Bukti objektif',t:'textarea',full:1},
+      {k:'akarMasalah',l:'Analisa akar masalah',t:'textarea',full:1},
+      {k:'pic',l:'PIC',t:'text'},
+      {k:'dueDate',l:'Batas waktu',t:'date'},
+      {k:'status',l:'Status',t:'select',opts:['Open','In Progress','Closed','Verified'],def:()=>'Open'},
+    ],
+    cols:['kode','_audit','klausul','kategori','deskripsi','pic','dueDate','status'],
+    sort:'dueDate', due:true
+  }
+};
+const COL_LABEL = {kode:'No.',_temuan:'Temuan',_audit:'Audit'};
+function fieldDef(coll,k){ return COLLECTIONS[coll].fields.find(f=>f.k===k); }
+function isOverdue(r){ return r.dueDate && r.dueDate < today() && !['Closed','Verified'].includes(r.status); }
+
+/* ================= VIEWS ================= */
+const VIEWS = [
+  {id:'dashboard',icon:'📊',label:'Dashboard'},
+  {id:'logbook',icon:'📝',label:'Logbook',coll:'logbook',desc:'Catatan harian operasional per shift'},
+  {id:'actions',icon:'✅',label:'Action Log',coll:'actions',desc:'Daftar tindakan perbaikan & tindak lanjut'},
+  {id:'planned',icon:'📅',label:'Planned Job',coll:'jobs',preset:{jenis:'Planned'},desc:'Pekerjaan terjadwal (PM, kalibrasi, inspeksi rutin)'},
+  {id:'unplanned',icon:'⚠️',label:'Unplanned Job',coll:'jobs',preset:{jenis:'Unplanned'},desc:'Breakdown, gangguan & pekerjaan mendadak'},
+  {id:'audits',icon:'🛡️',label:'Audit ISO',coll:'audits',desc:'Jadwal & hasil audit sistem manajemen'},
+  {id:'findings',icon:'🔎',label:'Temuan Audit',coll:'findings',desc:'Ketidaksesuaian, observasi & OFI'},
+];
+let state = {view:'dashboard', q:'', status:'', from:'', to:'', auditFilter:'', sortKey:null, sortDir:-1};
+
+function renderNav(){
+  const counts = {
+    logbook:DB.logbook.length,
+    actions:DB.actions.filter(a=>!['Closed','Verified'].includes(a.status)).length,
+    planned:DB.jobs.filter(j=>j.jenis==='Planned'&&!['Done','Cancelled'].includes(j.status)).length,
+    unplanned:DB.jobs.filter(j=>j.jenis==='Unplanned'&&!['Done','Cancelled'].includes(j.status)).length,
+    audits:DB.audits.length,
+    findings:DB.findings.filter(f=>!['Closed','Verified'].includes(f.status)).length,
+  };
+  document.getElementById('nav').innerHTML = VIEWS.map(v=>
+    `<button data-view="${v.id}" class="${state.view===v.id?'active':''}"><span>${v.icon}</span>${v.label}${counts[v.id]!=null?`<span class="count">${counts[v.id]}</span>`:''}</button>`
+  ).join('');
+}
+document.getElementById('nav').addEventListener('click',e=>{
+  const b = e.target.closest('button[data-view]'); if(!b) return;
+  go(b.dataset.view);
+});
+function go(view, extra={}){
+  state = Object.assign({view, q:'', status:'', from:'', to:'', auditFilter:'', sortKey:null, sortDir:-1}, extra);
+  render();
+}
+function render(){
+  renderNav();
+  const v = VIEWS.find(x=>x.id===state.view);
+  if(v.id==='dashboard') renderDashboard(); else renderList(v);
+}
+
+/* ---------- cell rendering ---------- */
+function cell(coll, r, k){
+  if(k==='kode') return `<span class="code">${esc(r.kode)}</span>`;
+  if(k==='_temuan'){
+    const fs = DB.findings.filter(f=>f.auditId===r.id);
+    const open = fs.filter(f=>!['Closed','Verified'].includes(f.status)).length;
+    return `<a href="#" data-goaudit="${r.id}">${fs.length} temuan</a>${open?` <span class="badge b-bad">${open} open</span>`:''}`;
+  }
+  if(k==='_audit'){
+    const a = DB.audits.find(x=>x.id===r.auditId);
+    return a?`<span class="code">${esc(a.kode)}</span><br><small>${esc(a.standar)}</small>`:'<span style="color:var(--muted)">—</span>';
+  }
+  const f = fieldDef(coll,k); const val = r[k];
+  if(val==null||val==='') return '<span style="color:var(--muted)">—</span>';
+  if(f.t==='date'){
+    let s = fmtDate(val);
+    if(k==='dueDate' && isOverdue(r)) s += `<br><span class="badge b-bad">telat ${daysBetween(val,today())} hr</span>`;
+    return s;
+  }
+  if(f.t==='select' && BADGE[val]) return `<span class="badge ${BADGE[val]}">${esc(val)}</span>`;
+  return esc(val);
+}
+
+/* ---------- list ---------- */
+function getRows(v){
+  const cfg = COLLECTIONS[v.coll];
+  let rows = DB[v.coll].slice();
+  if(v.preset) rows = rows.filter(r=>Object.entries(v.preset).every(([k,x])=>r[k]===x));
+  if(state.auditFilter) rows = rows.filter(r=>r.auditId===state.auditFilter);
+  if(state.status) rows = rows.filter(r=>(r.status||r.kondisi)===state.status);
+  const dk = cfg.fields.find(f=>f.t==='date').k;
+  if(state.from) rows = rows.filter(r=>(r[dk]||'')>=state.from);
+  if(state.to) rows = rows.filter(r=>(r[dk]||'')<=state.to);
+  if(state.q){
+    const q = state.q.toLowerCase();
+    rows = rows.filter(r=>Object.values(r).some(x=>String(x).toLowerCase().includes(q)));
+  }
+  const sk = state.sortKey || cfg.sort;
+  rows.sort((a,b)=>{
+    const x=a[sk]||'', y=b[sk]||'';
+    return (x>y?1:x<y?-1:0)*state.sortDir || (a.kode>b.kode?-1:1);
+  });
+  return rows;
+}
+function renderList(v){
+  const cfg = COLLECTIONS[v.coll];
+  const rows = getRows(v);
+  const statusField = cfg.fields.find(f=>f.k==='status') || cfg.fields.find(f=>f.k==='kondisi');
+  const auditChip = state.auditFilter ? (()=>{const a=DB.audits.find(x=>x.id===state.auditFilter);return a?`<span class="chip">Audit ${esc(a.kode)} <button data-clearaudit>×</button></span>`:''})() : '';
+  const cols = cfg.cols;
+  const dateLabel = cfg.fields.find(f=>f.t==='date').l;
+  document.getElementById('main').innerHTML = `
+    <header class="top">
+      <div><h2>${v.icon} ${v.label}</h2><div class="desc">${v.desc||''}</div></div>
+      <div class="spacer"></div>
+      <button class="btn ghost" id="btnCsv">Export CSV</button>
+      <button class="btn ghost" onclick="window.print()">Cetak</button>
+      <button class="btn" id="btnAdd">+ Tambah ${v.preset?v.label:cfg.title}</button>
+    </header>
+    <div class="toolbar">
+      <input type="search" id="q" placeholder="Cari…" value="${esc(state.q)}">
+      ${statusField?`<select id="fStatus"><option value="">Semua ${statusField.l.toLowerCase()}</option>${statusField.opts.map(o=>`<option ${state.status===o?'selected':''}>${o}</option>`).join('')}</select>`:''}
+      <input type="date" id="fFrom" value="${state.from}" title="${dateLabel} dari">
+      <input type="date" id="fTo" value="${state.to}" title="${dateLabel} sampai">
+      ${auditChip}
+      <span class="spacer"></span>
+      <span style="align-self:center;color:var(--muted);font-size:13px">${rows.length} data</span>
+    </div>
+    <div class="card table-wrap">
+      ${rows.length?`<table>
+        <thead><tr>${cols.map(c=>`<th data-sort="${c}">${esc(COL_LABEL[c]||fieldDef(v.coll,c).l)}${(state.sortKey||cfg.sort)===c?(state.sortDir>0?' ▲':' ▼'):''}</th>`).join('')}<th class="actions"></th></tr></thead>
+        <tbody>${rows.map(r=>`<tr class="${cfg.due&&isOverdue(r)?'overdue':''}">
+          ${cols.map(c=>`<td class="${['kegiatan','deskripsi','judul'].includes(c)?'clip':''}">${cell(v.coll,r,c)}</td>`).join('')}
+          <td class="actions">${rowButtons(v,r)}</td></tr>`).join('')}
+        </tbody></table>`
+      :`<div class="empty">Belum ada data. Klik <b>+ Tambah</b> untuk membuat entri pertama.</div>`}
+    </div>`;
+  const m = document.getElementById('main');
+  m.querySelector('#q').addEventListener('input',e=>{state.q=e.target.value; refreshKeepFocus('q');});
+  m.querySelector('#fStatus')?.addEventListener('change',e=>{state.status=e.target.value;render();});
+  m.querySelector('#fFrom').addEventListener('change',e=>{state.from=e.target.value;render();});
+  m.querySelector('#fTo').addEventListener('change',e=>{state.to=e.target.value;render();});
+  m.querySelector('[data-clearaudit]')?.addEventListener('click',()=>{state.auditFilter='';render();});
+  m.querySelector('#btnAdd').addEventListener('click',()=>{
+    const pre = Object.assign({}, v.preset||{});
+    if(state.auditFilter) pre.auditId = state.auditFilter;
+    openForm(v.coll, null, pre);
+  });
+  m.querySelector('#btnCsv').addEventListener('click',()=>exportCsv(v, rows));
+  m.querySelectorAll('th[data-sort]').forEach(th=>th.addEventListener('click',()=>{
+    const k=th.dataset.sort; if(k.startsWith('_')) return;
+    if((state.sortKey||cfg.sort)===k) state.sortDir*=-1; else {state.sortKey=k; state.sortDir=-1;}
+    render();
+  }));
+}
+function refreshKeepFocus(id){
+  const el = document.getElementById(id); const pos = el.selectionStart;
+  render();
+  const n = document.getElementById(id); n.focus(); n.setSelectionRange(pos,pos);
+}
+function rowButtons(v,r){
+  let b = `<button class="btn ghost sm" data-edit="${r.id}">Edit</button>`;
+  const toAction = (v.coll==='findings') || (v.coll==='jobs') || (v.coll==='logbook' && r.kondisi==='Abnormal');
+  if(toAction) b = `<button class="btn ghost sm" data-toaction="${r.id}" title="Buat action item dari entri ini">→ Action</button>`+b;
+  if(v.coll==='audits') b = `<button class="btn ghost sm" data-addfinding="${r.id}">+ Temuan</button>`+b;
+  return b+`<button class="btn ghost sm" data-del="${r.id}" title="Hapus">🗑</button>`;
+}
+document.getElementById('main').addEventListener('click',e=>{
+  const v = VIEWS.find(x=>x.id===state.view);
+  const t = e.target.closest('[data-edit],[data-del],[data-toaction],[data-addfinding],[data-goaudit],[data-go]');
+  if(!t) return;
+  if(t.dataset.go){ e.preventDefault(); go(t.dataset.go, t.dataset.status?{status:t.dataset.status}:{}); return; }
+  if(t.dataset.goaudit){ e.preventDefault(); go('findings',{auditFilter:t.dataset.goaudit}); return; }
+  if(t.dataset.addfinding){ openForm('findings',null,{auditId:t.dataset.addfinding}); return; }
+  const coll = v.coll;
+  const r = DB[coll].find(x=>x.id===(t.dataset.edit||t.dataset.del||t.dataset.toaction));
+  if(t.dataset.edit) openForm(coll,r);
+  if(t.dataset.del){
+    let msg = `Hapus ${r.kode}? Tindakan ini tidak bisa dibatalkan.`;
+    const linked = coll==='audits' ? DB.findings.filter(f=>f.auditId===r.id).length : 0;
+    if(linked) msg = `Hapus ${r.kode} beserta ${linked} temuannya? Tindakan ini tidak bisa dibatalkan.`;
+    if(!confirm(msg)) return;
+    DB[coll] = DB[coll].filter(x=>x.id!==r.id);
+    if(linked) DB.findings = DB.findings.filter(f=>f.auditId!==r.id);
+    save(); render(); toast(`${r.kode} dihapus`);
+  }
+  if(t.dataset.toaction){
+    const map = {
+      findings:{sumber:'Audit ISO',deskripsi:`Tindakan korektif ${r.kategori} klausul ${r.klausul}: ${r.deskripsi}`,pic:r.pic||'',dueDate:r.dueDate||'',prioritas:r.kategori==='Major NC'?'Tinggi':'Sedang'},
+      jobs:{sumber:r.jenis==='Planned'?'Planned Job':'Unplanned Job',deskripsi:`Tindak lanjut ${r.judul} (${r.area})`,pic:r.pic||'',prioritas:r.prioritas},
+      logbook:{sumber:'Logbook',deskripsi:`Tindak lanjut kondisi abnormal di ${r.area}: ${r.kegiatan}`}
+    }[coll];
+    openForm('actions',null,Object.assign({referensi:r.kode},map));
+  }
+});
+
+/* ================= FORM ================= */
+let formCtx = null;
+function openForm(coll, rec, preset={}){
+  const cfg = COLLECTIONS[coll];
+  if(coll==='findings' && !DB.audits.length){ toast('Buat data Audit ISO terlebih dahulu'); go('audits'); return; }
+  formCtx = {coll, rec};
+  const data = rec ? rec : Object.assign({}, Object.fromEntries(cfg.fields.filter(f=>f.def).map(f=>[f.k,f.def()])), preset);
+  document.getElementById('mTitle').textContent = rec ? `Edit ${rec.kode}` : `Tambah ${cfg.title}`;
+  document.getElementById('mForm').innerHTML = cfg.fields.map(f=>{
+    const val = data[f.k] ?? '';
+    const req = f.req?' required':'';
+    let input;
+    if(f.t==='textarea') input = `<textarea name="${f.k}"${req} placeholder="${esc(f.ph||'')}">${esc(val)}</textarea>`;
+    else if(f.t==='select'){
+      const opts = (typeof f.opts==='function'?f.opts():f.opts).map(o=>typeof o==='string'?{v:o,l:o}:o);
+      input = `<select name="${f.k}"${req}><option value="">— pilih —</option>${opts.map(o=>`<option value="${esc(o.v)}" ${String(val)===String(o.v)?'selected':''}>${esc(o.l)}</option>`).join('')}</select>`;
+    }
+    else input = `<input type="${f.t}" name="${f.k}" value="${esc(val)}"${req} placeholder="${esc(f.ph||'')}"${f.t==='number'?' step="0.1" min="0"':''}>`;
+    return `<div class="f ${f.full?'full':''}"><label>${f.l}${f.req?' <span class="req">*</span>':''}</label>${input}</div>`;
+  }).join('') + `<div class="mf"><button type="button" class="btn ghost" id="mCancel">Batal</button><button class="btn" type="submit">Simpan</button></div>`;
+  document.getElementById('mCancel').onclick = closeForm;
+  // auto-fill tanggal close saat status Closed
+  const st = document.querySelector('#mForm [name=status]'), tc = document.querySelector('#mForm [name=tanggalClose]');
+  if(st && tc) st.addEventListener('change',()=>{ if(['Closed','Verified'].includes(st.value) && !tc.value) tc.value = today(); });
+  document.getElementById('overlay').classList.add('show');
+  setTimeout(()=>document.querySelector('#mForm input,#mForm select,#mForm textarea')?.focus(),30);
+}
+function closeForm(){ document.getElementById('overlay').classList.remove('show'); formCtx=null; }
+document.getElementById('mClose').onclick = closeForm;
+document.getElementById('overlay').addEventListener('mousedown',e=>{ if(e.target.id==='overlay') closeForm(); });
+document.addEventListener('keydown',e=>{ if(e.key==='Escape' && formCtx) closeForm(); });
+document.getElementById('mForm').addEventListener('submit',e=>{
+  e.preventDefault();
+  const {coll, rec} = formCtx; const cfg = COLLECTIONS[coll];
+  const fd = new FormData(e.target); const data = {};
+  cfg.fields.forEach(f=>data[f.k] = (fd.get(f.k)||'').trim());
+  if(rec){ Object.assign(rec, data, {updatedAt:new Date().toISOString()}); toast(`${rec.kode} diperbarui`); }
+  else {
+    const r = Object.assign({id:uid(), kode:nextCode(cfg.prefix), createdAt:new Date().toISOString()}, data);
+    DB[coll].push(r); toast(`${r.kode} tersimpan`);
+  }
+  save(); closeForm(); render();
+});
+
+/* ================= DASHBOARD ================= */
+function renderDashboard(){
+  const t = today();
+  const openAct = DB.actions.filter(a=>!['Closed','Verified'].includes(a.status));
+  const overdue = DB.actions.filter(isOverdue).concat(DB.findings.filter(isOverdue));
+  const in7 = new Date(Date.now()+7*86400000).toISOString().slice(0,10);
+  const upcoming = DB.jobs.filter(j=>j.jenis==='Planned' && ['Scheduled','Postponed'].includes(j.status) && j.tanggalRencana<=in7)
+                         .sort((a,b)=>a.tanggalRencana>b.tanggalRencana?1:-1);
+  const month = t.slice(0,7);
+  const unplannedMonth = DB.jobs.filter(j=>j.jenis==='Unplanned' && (j.tanggalRencana||'').startsWith(month));
+  const downtime = unplannedMonth.reduce((s,j)=>s+(+j.durasi||0),0);
+  const plannedMonth = DB.jobs.filter(j=>j.jenis==='Planned' && (j.tanggalRencana||'').startsWith(month) && j.status!=='Cancelled');
+  const compliance = plannedMonth.length ? Math.round(plannedMonth.filter(j=>j.status==='Done').length/plannedMonth.length*100) : null;
+  const openFnd = DB.findings.filter(f=>!['Closed','Verified'].includes(f.status));
+  const cats = ['Major NC','Minor NC','Observasi','OFI'];
+  const catColor = {'Major NC':'var(--bad)','Minor NC':'var(--warn)','Observasi':'var(--info)','OFI':'#94a3b8'};
+  const maxCat = Math.max(1,...cats.map(c=>openFnd.filter(f=>f.kategori===c).length));
+  const nextAudit = DB.audits.filter(a=>a.status==='Rencana' && a.tanggal>=t).sort((a,b)=>a.tanggal>b.tanggal?1:-1)[0];
+  const todayLogs = DB.logbook.filter(l=>l.tanggal===t);
+  const recentLogs = DB.logbook.slice().sort((a,b)=>(b.tanggal+b.kode)>(a.tanggal+a.kode)?1:-1).slice(0,6);
+
+  const li = (code,text,meta,badge='') => `<div class="li"><span class="code">${esc(code)}</span><span class="t">${esc(text)}</span>${badge}<span class="m">${meta}</span></div>`;
+  const none = msg => `<div class="empty" style="padding:20px">${msg}</div>`;
+
+  document.getElementById('main').innerHTML = `
+    <header class="top">
+      <div><h2>📊 Dashboard</h2><div class="desc">${new Date().toLocaleDateString('id-ID',{weekday:'long',day:'numeric',month:'long',year:'numeric'})}</div></div>
+    </header>
+    <div class="kpis">
+      <div class="card kpi"><div class="lbl">Logbook hari ini</div><div class="val">${todayLogs.length}</div><div class="hint">${todayLogs.filter(l=>l.kondisi==='Abnormal').length} abnormal</div></div>
+      <div class="card kpi"><div class="lbl">Action open</div><div class="val">${openAct.length}</div><div class="hint">dari ${DB.actions.length} total</div></div>
+      <div class="card kpi"><div class="lbl">Lewat target</div><div class="val ${overdue.length?'bad':''}">${overdue.length}</div><div class="hint">action + temuan</div></div>
+      <div class="card kpi"><div class="lbl">Kepatuhan planned job (bln ini)</div><div class="val">${compliance==null?'—':compliance+'%'}</div><div class="hint">${plannedMonth.filter(j=>j.status==='Done').length}/${plannedMonth.length} selesai</div></div>
+      <div class="card kpi"><div class="lbl">Unplanned job (bln ini)</div><div class="val">${unplannedMonth.length}</div><div class="hint">${downtime} jam downtime</div></div>
+      <div class="card kpi"><div class="lbl">Temuan audit open</div><div class="val ${openFnd.some(f=>f.kategori==='Major NC')?'bad':''}">${openFnd.length}</div><div class="hint">${nextAudit?`audit berikut: ${fmtDate(nextAudit.tanggal)}`:'tidak ada audit terjadwal'}</div></div>
+    </div>
+    <div class="grid2">
+      <div class="card">
+        <div class="panel-h">⏰ Lewat target<span class="spacer"></span><a href="#" data-go="actions">Action Log →</a></div>
+        <div class="panel-b">${overdue.length?overdue.sort((a,b)=>a.dueDate>b.dueDate?1:-1).slice(0,8).map(r=>li(r.kode,r.deskripsi,`${r.pic||'-'} · ${fmtDate(r.dueDate)}`,`<span class="badge b-bad">${daysBetween(r.dueDate,t)} hr</span>`)).join(''):none('Tidak ada yang terlambat 👍')}</div>
+      </div>
+      <div class="card">
+        <div class="panel-h">📅 Planned job ≤ 7 hari<span class="spacer"></span><a href="#" data-go="planned">Lihat semua →</a></div>
+        <div class="panel-b">${upcoming.length?upcoming.slice(0,8).map(j=>li(j.kode,j.judul,`${j.area} · ${fmtDate(j.tanggalRencana)}`,j.tanggalRencana<t?'<span class="badge b-bad">terlewat</span>':'')).join(''):none('Tidak ada jadwal dalam 7 hari')}</div>
+      </div>
+      <div class="card">
+        <div class="panel-h">🔎 Temuan audit open per kategori<span class="spacer"></span><a href="#" data-go="findings">Temuan →</a></div>
+        <div class="panel-b" style="padding:10px 0">${cats.map(c=>{const n=openFnd.filter(f=>f.kategori===c).length;return `<div class="bar"><span class="n">${c}</span><div class="track"><div class="fill" style="width:${n/maxCat*100}%;background:${catColor[c]}"></div></div><span class="v">${n}</span></div>`}).join('')}</div>
+      </div>
+      <div class="card">
+        <div class="panel-h">📝 Logbook terbaru<span class="spacer"></span><a href="#" data-go="logbook">Logbook →</a></div>
+        <div class="panel-b">${recentLogs.length?recentLogs.map(l=>li(l.kode,`${l.area}: ${l.kegiatan}`,`${l.shift} · ${fmtDate(l.tanggal)}`,l.kondisi==='Abnormal'?'<span class="badge b-bad">Abnormal</span>':'')).join(''):none('Belum ada entri logbook')}</div>
+      </div>
+    </div>`;
+}
+
+/* ================= EXPORT / IMPORT ================= */
+function download(name, content, type){
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([content],{type}));
+  a.download = name; a.click(); setTimeout(()=>URL.revokeObjectURL(a.href),1000);
+}
+function exportCsv(v, rows){
+  const cfg = COLLECTIONS[v.coll];
+  const keys = ['kode',...cfg.fields.map(f=>f.k)];
+  const head = ['No.',...cfg.fields.map(f=>f.l)];
+  const val = (r,k)=>{
+    if(k==='auditId'){ const a=DB.audits.find(x=>x.id===r.auditId); return a?a.kode:''; }
+    return r[k]??'';
+  };
+  const q = s => `"${String(s).replace(/"/g,'""')}"`;
+  const csv = '﻿'+[head.map(q).join(','),...rows.map(r=>keys.map(k=>q(val(r,k))).join(','))].join('\r\n');
+  download(`${v.id}_${today()}.csv`, csv, 'text/csv;charset=utf-8');
+}
+document.getElementById('btnExport').onclick = ()=>{ download(`logbook-iso-backup_${today()}.json`, JSON.stringify(DB,null,2), 'application/json'); toast('Backup diunduh'); };
+document.getElementById('btnImport').onclick = ()=>document.getElementById('fileImport').click();
+document.getElementById('fileImport').onchange = async e=>{
+  const file = e.target.files[0]; if(!file) return;
+  try{
+    const d = JSON.parse(await file.text());
+    if(!Array.isArray(d.logbook)||!Array.isArray(d.actions)) throw new Error('format');
+    if(!confirm('Restore akan MENGGANTI semua data saat ini dengan isi file. Lanjutkan?')) return;
+    DB = Object.assign(blank(), d); save(); go('dashboard'); toast('Data berhasil di-restore');
+  }catch(err){ alert('File tidak valid. Gunakan file backup dari aplikasi ini.'); }
+  e.target.value='';
+};
+document.getElementById('btnDemo').onclick = ()=>{
+  const hasData = ['logbook','actions','jobs','audits','findings'].some(k=>DB[k].length);
+  if(hasData && !confirm('Tambahkan data contoh ke data yang sudah ada?')) return;
+  seedDemo(); save(); go('dashboard'); toast('Data contoh ditambahkan');
+};
+function seedDemo(){
+  const d = n => new Date(Date.now()+n*86400000).toISOString().slice(0,10);
+  const add = (coll, o) => { const r = Object.assign({id:uid(),kode:nextCode(COLLECTIONS[coll].prefix),createdAt:new Date().toISOString()},o); DB[coll].push(r); return r; };
+  add('logbook',{tanggal:d(0),shift:'Pagi',area:'Produksi Line 1',petugas:'Andi',kegiatan:'Start-up mesin filling, parameter suhu & tekanan sesuai SOP.',kondisi:'Normal',serahTerima:'Budi'});
+  add('logbook',{tanggal:d(0),shift:'Pagi',area:'Utility - Kompresor',petugas:'Andi',kegiatan:'Tekanan kompresor #2 turun ke 5,2 bar, ada bunyi abnormal.',kondisi:'Abnormal',catatan:'Sudah dilaporkan ke maintenance.'});
+  add('logbook',{tanggal:d(-1),shift:'Malam',area:'Gudang Bahan Baku',petugas:'Citra',kegiatan:'Penerimaan 3 truk bahan baku, dokumen lengkap.',kondisi:'Normal',serahTerima:'Andi'});
+  add('jobs',{jenis:'Planned',judul:'Preventive maintenance kompresor #1',area:'Utility',pic:'Tim Maintenance',tanggalRencana:d(2),prioritas:'Sedang',status:'Scheduled'});
+  add('jobs',{jenis:'Planned',judul:'Kalibrasi timbangan QC',area:'Lab QC',pic:'Dewi',tanggalRencana:d(-3),prioritas:'Tinggi',status:'Done',tanggalMulai:d(-3),tanggalSelesai:d(-3)});
+  add('jobs',{jenis:'Planned',judul:'Inspeksi APAR bulanan',area:'Seluruh area',pic:'HSE',tanggalRencana:d(-1),prioritas:'Sedang',status:'Scheduled'});
+  const uj = add('jobs',{jenis:'Unplanned',judul:'Perbaikan kebocoran kompresor #2',area:'Utility - Kompresor',pic:'Eko',tanggalRencana:d(0),prioritas:'Tinggi',status:'In Progress',tanggalMulai:d(0),durasi:3.5,penyebab:'Seal valve aus, terdeteksi dari logbook shift pagi.',tindakan:'Isolasi unit, ganti seal.'});
+  const au = add('audits',{standar:'ISO 9001:2015',jenis:'Internal',tanggal:d(-14),tanggalAkhir:d(-13),auditor:'Tim Audit Internal (Rina)',auditee:'Produksi & QC',lingkup:'Klausul 7.1.5, 7.5, 8.5, 8.7, 10.2',status:'Selesai',kesimpulan:'Sistem berjalan efektif dengan beberapa perbaikan.'});
+  add('audits',{standar:'ISO 45001:2018',jenis:'Eksternal - Surveillance',tanggal:d(21),auditor:'Lembaga Sertifikasi',auditee:'Seluruh site',lingkup:'Surveillance tahun ke-1',status:'Rencana'});
+  const f1 = add('findings',{auditId:au.id,klausul:'7.1.5.2',kategori:'Minor NC',deskripsi:'2 alat ukur di line 2 belum memiliki label status kalibrasi.',bukti:'Pressure gauge PG-201 & PG-204',akarMasalah:'Belum ada jadwal kalibrasi untuk alat baru.',pic:'Dewi',dueDate:d(-2),status:'Open'});
+  add('findings',{auditId:au.id,klausul:'7.5.3',kategori:'Observasi',deskripsi:'Dokumen SOP revisi lama masih ditemukan di area produksi.',pic:'Document Control',dueDate:d(10),status:'In Progress'});
+  add('findings',{auditId:au.id,klausul:'10.2',kategori:'OFI',deskripsi:'Analisa akar masalah dapat diperkuat dengan metode 5-Why.',status:'Open'});
+  add('actions',{tanggal:d(-12),sumber:'Audit ISO',referensi:f1.kode,deskripsi:'Inventarisasi alat ukur baru dan masukkan ke jadwal kalibrasi.',pic:'Dewi',dueDate:d(-2),prioritas:'Tinggi',status:'In Progress'});
+  add('actions',{tanggal:d(0),sumber:'Unplanned Job',referensi:uj.kode,deskripsi:'Tambahkan pengecekan seal valve kompresor ke checklist PM.',pic:'Eko',dueDate:d(7),prioritas:'Sedang',status:'Open'});
+  add('actions',{tanggal:d(-20),sumber:'Meeting',referensi:'MoM-11',deskripsi:'Update matriks pelatihan operator line 1.',pic:'HRD',dueDate:d(-5),prioritas:'Rendah',status:'Closed',tanggalClose:d(-6),hasil:'Matriks sudah diperbarui dan disosialisasikan.'});
+}
+
+/* ================= UTIL ================= */
+let toastT;
+function toast(msg){
+  const t = document.getElementById('toast'); t.textContent = msg; t.classList.add('show');
+  clearTimeout(toastT); toastT = setTimeout(()=>t.classList.remove('show'),2200);
+}
+render();
+</script>
+</body>
+</html>
